@@ -1,6 +1,6 @@
 // backend/src/dev/aduana/aduana-mia-sucia.ts
 // -------------------------------------------------------------
-//  ADUANA MIA SUCIA — Constitución 2.1 (Alineado a SUPREMO)
+//  ADUANA MIA SUCIA — Constitución 2.2 (Alineado a SUPREMO)
 // -------------------------------------------------------------
 //  ⚠️ IMPORTANTE — CAMINO B:
 //  Esta NO es la validación constitucional oficial del contrato.
@@ -14,7 +14,6 @@
 //    - No participa en el pipeline soberano
 //
 //  Su función es AUDITAR, no IDENTIFICAR.
-//  SRC y SUPREMO siguen usando el validador oficial.
 // -------------------------------------------------------------
 
 import type { MiaSucia } from "../contracts/mia-sucia.contract.js";
@@ -28,9 +27,9 @@ export interface SelloAduanaBackend {
   timestamp: number;
 }
 
-// Validación principal (contrato SUPREMO)
-// ⚠️ Esta función es ADUANA, no validador constitucional.
-//    Lanza errores si algo no cumple los estándares internos.
+// -------------------------------------------------------------
+//  VALIDACIÓN PRINCIPAL (ADUANA, NO CONSTITUCIONAL)
+// -------------------------------------------------------------
 export function validarMiaSucia(mia: MiaSucia): SelloAduanaBackend {
   if (mia.version !== "1.0") {
     throw new Error("Aduana Backend: Versión MIA SUCIA inválida.");
@@ -58,6 +57,12 @@ export function validarMiaSucia(mia: MiaSucia): SelloAduanaBackend {
     throw new Error("Aduana Backend: totalTramos inválido.");
   }
 
+  // -------------------------------------------------------------
+  // ⭐ Validación adicional (Constitución 2.2)
+  // -------------------------------------------------------------
+  validarNotasOriginales(mia.notasOriginales);
+  validarNotasPorCapa(mia.notasPorCapa);
+
   return {
     ok: true,
     totalNotes: mia.totalNotas ?? 0,
@@ -66,7 +71,9 @@ export function validarMiaSucia(mia: MiaSucia): SelloAduanaBackend {
   };
 }
 
-// Validación del cubo geográfico MIA SUCIA v1.0
+// -------------------------------------------------------------
+//  VALIDACIÓN DEL CUBO GEOGRÁFICO MIA SUCIA v1.0
+// -------------------------------------------------------------
 function validarCubo(cubo: MiaCubo) {
   if (!cubo || typeof cubo !== "object") {
     throw new Error("Aduana Backend: cubo inválido.");
@@ -75,13 +82,14 @@ function validarCubo(cubo: MiaCubo) {
     throw new Error("Aduana Backend: versión del cubo inválida.");
   }
 
-  // Capas soberanas
   validarCapa(cubo.capas.BASE, "BASE");
   validarCapa(cubo.capas.ACOMPANAMIENTO, "ACOMPANAMIENTO");
   validarCapa(cubo.capas.RUIDO, "RUIDO");
 }
 
-// Validación de una capa soberana
+// -------------------------------------------------------------
+//  VALIDACIÓN DE UNA CAPA SOBERANA
+// -------------------------------------------------------------
 function validarCapa(capa: MiaCapa, nombre: string) {
   if (!capa || typeof capa !== "object") {
     throw new Error(`Aduana Backend: capa ${nombre} inválida.`);
@@ -96,14 +104,14 @@ function validarCapa(capa: MiaCapa, nombre: string) {
   capa.tramos.forEach(t => validarTramo(t, nombre));
 }
 
-// Validación superficial de un tramo PMSmia
+// -------------------------------------------------------------
+//  VALIDACIÓN SUPERFICIAL DE UN TRAMO PMSmia
+// -------------------------------------------------------------
 function validarTramo(t: PMSmiaTramo, capaEsperada: string) {
-  // ⭐ alturaTexto (decorativo)
   if (typeof t.alturaTexto !== "string" || t.alturaTexto.length === 0) {
     throw new Error("Aduana Backend: tramo.alturaTexto inválido.");
   }
 
-  // ⭐ pitch MIDI real
   if (typeof t.pitch !== "number" || t.pitch < 0) {
     throw new Error("Aduana Backend: tramo.pitch inválido.");
   }
@@ -123,4 +131,47 @@ function validarTramo(t: PMSmiaTramo, capaEsperada: string) {
   if (t.capa !== capaEsperada) {
     throw new Error("Aduana Backend: tramo.capa no coincide con la capa contenedora.");
   }
+}
+
+// -------------------------------------------------------------
+//  VALIDACIÓN DE NOTAS ORIGINALES
+// -------------------------------------------------------------
+function validarNotasOriginales(notas: any[]) {
+  if (!Array.isArray(notas)) {
+    throw new Error("Aduana Backend: notasOriginales debe ser un array.");
+  }
+
+  for (const n of notas) {
+    if (typeof n.pitch !== "number") throw new Error("Aduana Backend: pitch inválido.");
+    if (typeof n.startTime !== "number") throw new Error("Aduana Backend: startTime inválido.");
+    if (typeof n.duration !== "number") throw new Error("Aduana Backend: duration inválido.");
+    if (typeof n.velocity !== "number") throw new Error("Aduana Backend: velocity inválido.");
+    if (typeof n.trackIndex !== "number") throw new Error("Aduana Backend: trackIndex inválido.");
+    if (typeof n.channel !== "number") throw new Error("Aduana Backend: channel inválido.");
+
+    if (!["BASE", "ACOMPANAMIENTO", "RUIDO"].includes(n.role)) {
+      throw new Error("Aduana Backend: role inválido en notasOriginales.");
+    }
+  }
+}
+
+// -------------------------------------------------------------
+//  VALIDACIÓN DE notasPorCapa (agrupación por rol soberano)
+// -------------------------------------------------------------
+function validarNotasPorCapa(notasPorCapa: any) {
+  if (!notasPorCapa || typeof notasPorCapa !== "object") {
+    throw new Error("Aduana Backend: notasPorCapa inválido.");
+  }
+
+  ["BASE", "ACOMPANAMIENTO", "RUIDO"].forEach(capa => {
+    if (!Array.isArray(notasPorCapa[capa])) {
+      throw new Error(`Aduana Backend: notasPorCapa.${capa} inválido.`);
+    }
+
+    notasPorCapa[capa].forEach((n: any) => {
+      if (n.role !== capa) {
+        throw new Error(`Aduana Backend: nota con role ${n.role} en capa ${capa}.`);
+      }
+    });
+  });
 }

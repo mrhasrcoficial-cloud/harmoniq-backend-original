@@ -34,14 +34,20 @@ export function construirMiaSuciaFinal({
   // ⭐ 3. Construir cubo soberano (con TRAMOS)
   const cubo = construirCubo(capasConTramos);
 
-  // ⭐ 4. Devolver estructura interna (NO contrato final)
+  // ⭐ 4. Calcular total de notas soberanas
+  const totalNotasSoberanas =
+    capasNotas.BASE.length +
+    capasNotas.ACOMPANAMIENTO.length +
+    capasNotas.RUIDO.length;
+
+  // ⭐ 5. Devolver estructura interna (NO contrato final)
   return {
     version: "1.0",
     bpmDetectado: bpm,
     ppq,
     duracion,
 
-    totalNotas: notes.length,
+    totalNotas: totalNotasSoberanas,
 
     totalTramos:
       cubo.capas.BASE.tramos.length +

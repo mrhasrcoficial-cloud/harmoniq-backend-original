@@ -17,24 +17,25 @@ import type { NotaEvaluada } from "./IAEvaluator.js";
 // -------------------------------------------------------------
 export class IAbrow {
 
+  // -----------------------------------------------------------
+  //  CLASIFICACIÓN SOBERANA (BASE / ACOMPANAMIENTO / RUIDO)
+  //  Redirigida según Constitución 2.2
+  //  Sin cambiar versiones ni estructura
+  // -----------------------------------------------------------
   private clasificarNota(n: NotaEvaluada): MiaNotaRol {
-    const tipo = n.tipo;
-    const est = n.estabilidad;
-    const imp = n.importancia;
+    const pc = n.pitchClass;
 
-    if (tipo === "fantasma" || tipo === "micro") return "RUIDO";
-    if (tipo === "aislada" && imp < 0.25) return "RUIDO";
+    // BASE — fundamentales (I, IV, V)
+    if (pc === 0 || pc === 5 || pc === 7) {
+      return "BASE";
+    }
 
-    if (tipo === "estructural" && est >= 0.8 && imp >= 0.4) return "BASE";
-    if (tipo === "guia" && est >= 0.7 && imp >= 0.5) return "BASE";
+    // ACOMPANAMIENTO — diatónicas no fundamentales
+    if (pc === 2 || pc === 4 || pc === 9 || pc === 11) {
+      return "ACOMPANAMIENTO";
+    }
 
-    if (tipo === "paso") return "ACOMPANAMIENTO";
-    if (tipo === "relleno") return "ACOMPANAMIENTO";
-    if (tipo === "tension") return "ACOMPANAMIENTO";
-    if (tipo === "resolucion") return "ACOMPANAMIENTO";
-
-    if (imp >= 0.2) return "ACOMPANAMIENTO";
-
+    // RUIDO — cromáticas o tensionales
     return "RUIDO";
   }
 
@@ -48,7 +49,7 @@ export class IAbrow {
         role,
         inScale: role !== "RUIDO",
         valid: role !== "RUIDO",
-        tags: [n.tipo]
+        tags: [n.tipo] // mantenemos el micro‑tipo como tag informativo
       };
     });
   }

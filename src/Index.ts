@@ -14,7 +14,7 @@ import { construirMiaSucia } from "./dev/constructor-mia-sucia.js";
 import { validarMiaSucia as validarMiaConstitucional } from "./dev/validar-mia-sucia.js";
 import { generarAnalisisMusical } from "./dev/analisis-musical.js";
 
-// ⭐ Clasificador por tramos
+// ⭐ Clasificador por rol soberano (NO por tramos)
 import { clasificarNotasPorCapa } from "./dev/clasificar-notas-por-capa.js";
 
 export async function procesarMIDI(
@@ -60,11 +60,11 @@ export async function procesarMIDI(
     velocity: n.velocity,
     trackIndex: n.trackIndex,
     channel: n.channel,
-    role: n.role // ⭐ AHORA SÍ: role ∈ {BASE, ACOMPANAMIENTO, RUIDO}
+    role: n.role // ⭐ role soberano
   }));
 
-  // ⭐ 6.2 Clasificar notas reales por capa usando TRAMOS
-  const notasPorCapa = clasificarNotasPorCapa(notasOriginales, cubo);
+  // ⭐ 6.2 Agrupar notas reales por capa usando SOLO el role soberano
+  const notasPorCapa = clasificarNotasPorCapa(notasOriginales);
 
   // 7. Ensamblar contrato soberano
   const miaSucia: MiaSucia = {

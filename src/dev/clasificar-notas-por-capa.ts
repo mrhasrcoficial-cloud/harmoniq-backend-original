@@ -1,6 +1,8 @@
 // -------------------------------------------------------------
 //  CLASIFICAR NOTAS POR CAPA — Constitución 2.2
-//  Usa los TRAMOS del cubo para asignar cada nota real a su capa
+//  Usa los roles soberanos asignados por IAbrow
+//  NO reasigna capas según tramos
+//  NO muta notas
 // -------------------------------------------------------------
 
 import type { ContractMidiNote } from "../contracts/mia-sucia.contract.js";
@@ -8,8 +10,7 @@ import type { ContractMidiNote } from "../contracts/mia-sucia.contract.js";
 type NombreCapa = "BASE" | "ACOMPANAMIENTO" | "RUIDO";
 
 export function clasificarNotasPorCapa(
-  notas: ContractMidiNote[],
-  cubo: any
+  notas: ContractMidiNote[]
 ) {
   const resultado: Record<NombreCapa, ContractMidiNote[]> = {
     BASE: [],
@@ -17,28 +18,29 @@ export function clasificarNotasPorCapa(
     RUIDO: []
   };
 
-  const capas = cubo?.capas ?? {};
-
-  // ⭐ Prioridad constitucional: BASE → ACOMPANAMIENTO → RUIDO
-  const todasLasCapas = [
-    { nombre: "BASE" as NombreCapa, tramos: capas.BASE?.tramos ?? [] },
-    { nombre: "ACOMPANAMIENTO" as NombreCapa, tramos: capas.ACOMPANAMIENTO?.tramos ?? [] },
-    { nombre: "RUIDO" as NombreCapa, tramos: capas.RUIDO?.tramos ?? [] }
-  ];
-
+  // ⭐ Constitución 2.2:
+  //    La capa se determina por el rol soberano de la nota,
+  //    NO por los tramos del cubo.
   for (const nota of notas) {
-    let asignada = false;
+    const role = nota.role as NombreCapa;
 
-    for (const capa of todasLasCapas) {
-      for (const tramo of capa.tramos) {
-        if (nota.startTime >= tramo.inicio && nota.startTime < tramo.fin) {
-          resultado[capa.nombre].push(nota);
-          asignada = true;
-          break;
-        }
-      }
-      if (asignada) break; // ⭐ evita asignar la nota a múltiples capas
+    if (role === "BASE") {
+      resultado.BASE.push(nota);
+      continue;
     }
+
+    if (role === "ACOMPANAMIENTO") {
+      resultado.ACOMPANAMIENTO.push(nota);
+      continue;
+    }
+
+    if (role === "RUIDO") {
+      resultado.RUIDO.push(nota);
+      continue;
+    }
+
+    // ⭐ Fallback constitucional (no debería ocurrir)
+    resultado.ACOMPANAMIENTO.push(nota);
   }
 
   return resultado;
